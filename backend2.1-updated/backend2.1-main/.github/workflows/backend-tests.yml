@@ -1,0 +1,32 @@
+name: Backend Tests
+
+# Runs the Jest suite on every push/PR that touches the backend, so a
+# broken controller gets caught before it's merged instead of after
+# someone tries to run the app.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      # Using `npm install` rather than `npm ci` here on purpose: jest
+      # was added to package.json without a matching npm install run
+      # (no network access in the environment that wrote this), so
+      # package-lock.json isn't guaranteed to be in sync yet. `npm ci`
+      # would fail hard on that mismatch; `npm install` will just
+      # reconcile it. Once someone runs `npm install` locally once and
+      # commits the updated lockfile, this can switch to `npm ci`.
+      - run: npm install
+      - run: npm test
